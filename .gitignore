@@ -1,0 +1,33 @@
+# Python & Environments
+__pycache__/
+*.py[cod]
+*$py.class
+.venv/
+env/
+venv/
+*.egg-info/
+dist/
+build/
+
+# Jupyter Notebook checkpoints
+.ipynb_checkpoints/
+
+# Datasets & Large Archives
+data/
+*.zip
+*.tar.gz
+
+# Experiment outputs cache
+outputs/figures/
+outputs/metrics/
+!outputs/figures/.gitkeep
+!outputs/metrics/.gitkeep
+
+# IDE & OS
+.vscode/
+.idea/
+.DS_Store
+*.swp
+
+.agents
+.pytest_cache
