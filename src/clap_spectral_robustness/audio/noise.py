@@ -91,21 +91,22 @@ def add_noise(
         noise_only_ref: Independent segment of the same noise process for profile estimation.
         clean_signal_scaled: Ground truth clean signal with matching headroom scaling.
     """
-    rng = np.random.default_rng(seed)
+    noise_seed, reference_seed = np.random.SeedSequence(seed).spawn(2)
+    rng = np.random.default_rng(noise_seed)
+    reference_rng = np.random.default_rng(reference_seed)
     signal_len = len(clean_signal)
-    total_noise_len = signal_len + noise_ref_duration_samples
 
     # Generate full noise realization
     if noise_type.lower() == "white":
-        raw_noise = generate_white_noise(total_noise_len, rng=rng)
+        additive_noise_raw = generate_white_noise(signal_len, rng=rng)
+        noise_ref_raw = generate_white_noise(noise_ref_duration_samples, rng=reference_rng)
     elif noise_type.lower() == "pink":
-        raw_noise = generate_pink_noise(total_noise_len, rng=rng)
+        additive_noise_raw = generate_pink_noise(signal_len, rng=rng)
+        noise_ref_raw = generate_pink_noise(noise_ref_duration_samples, rng=reference_rng)
     else:
         raise ValueError(f"Unknown noise type: '{noise_type}'. Expected 'white' or 'pink'.")
 
-    # Split into additive noise and reference noise
-    additive_noise_raw = raw_noise[:signal_len]
-    noise_ref_raw = raw_noise[signal_len:]
+    # Independent streams prevent the pink reference sharing a filtered realization.
 
     # Calculate required noise power for targeted SNR
     clean_float = clean_signal.astype(np.float32)

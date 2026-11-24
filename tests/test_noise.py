@@ -26,6 +26,27 @@ def test_pink_noise_properties():
     assert np.isclose(np.std(noise), 1.0, atol=0.05)
 
 
+@pytest.mark.parametrize('noise_type', ['white', 'pink'])
+def test_reference_duration_does_not_change_added_noise(noise_type):
+    clean = (.1 * np.sin(np.arange(48000) * .1)).astype(np.float32)
+    first = add_noise(clean, noise_type, 10, seed=42, noise_ref_duration_samples=12000)
+    second = add_noise(clean, noise_type, 10, seed=42, noise_ref_duration_samples=24000)
+    repeated = add_noise(clean, noise_type, 10, seed=42, noise_ref_duration_samples=12000)
+    # A reference must not share the frequency-domain realization of added pink noise.
+    np.testing.assert_array_equal(first[0], second[0])
+    for actual, expected in zip(first, repeated):
+        np.testing.assert_array_equal(actual, expected)
+
+
+def test_pink_noise_power_spectral_slope():
+    from scipy.signal import welch
+    noise = generate_pink_noise(262144, rng=np.random.default_rng(123))
+    frequency, power = welch(noise, nperseg=2048)
+    band = (frequency > .01) & (frequency < .4)
+    slope = np.polyfit(np.log10(frequency[band]), np.log10(power[band]), 1)[0]
+    assert -1.15 < slope < -.85
+
+
 @pytest.mark.parametrize("target_snr", [20.0, 10.0, 0.0])
 @pytest.mark.parametrize("noise_type", ["white", "pink"])
 def test_add_noise_snr_calibration(target_snr, noise_type):
