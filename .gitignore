@@ -13,7 +13,7 @@ build/
 .ipynb_checkpoints/
 
 # Datasets & Large Archives
-data/
+/data/
 *.zip
 *.tar.gz
 
