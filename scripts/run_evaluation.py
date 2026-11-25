@@ -14,6 +14,7 @@ from clap_spectral_robustness.data.prompts import ESC50_CLASSES
 from clap_spectral_robustness.model.clap_classifier import ClapZeroShotClassifier
 from clap_spectral_robustness.audio.spectral_sub import SpectralSubtractor
 from clap_spectral_robustness.experiment.runner import run_full_benchmark
+from clap_spectral_robustness.config import load_frozen_config
 
 
 def main():
@@ -27,7 +28,21 @@ def main():
     parser.add_argument("--output-dir", type=str, default="outputs", help="Output directory for results.")
     parser.add_argument("--model-name", type=str, default="laion/clap-htsat-unfused")
     parser.add_argument("--seed", type=int, default=42)
+    parser.add_argument('--denoising-config', type=Path,
+                        help='Frozen best_denoising_config.json produced by dev tuning; overrides alpha/beta/domain.')
     args = parser.parse_args()
+
+    frozen_config = None
+    if args.denoising_config:
+        try:
+            frozen_config = load_frozen_config(args.denoising_config, args.folds, args.model_name)
+        except (ValueError, KeyError, OSError) as error:
+            parser.error(str(error))
+        args.alpha = float(frozen_config['alpha'])
+        args.beta = float(frozen_config['beta'])
+        args.domain = frozen_config['domain']
+    else:
+        print('NOTE: manually supplied/default parameters; selection on development is not verified.')
 
     out_dir = Path(args.output_dir)
     metrics_dir = out_dir / "metrics"
@@ -84,6 +99,11 @@ def main():
             "domain": args.domain,
             "seed": args.seed,
             "num_eval_clips": len(eval_dataset),
+            "development_selection": frozen_config,
+            "prompt_template": classifier.prompt_template,
+            "class_names": classifier.class_names,
+            "sample_filenames": [row['filename'] for row in eval_dataset.metadata],
+            "noise_protocol": "independent_seedsequence_streams_v1",
         }, f, indent=2)
 
     print("\nBenchmark completed successfully!")

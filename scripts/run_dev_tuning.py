@@ -6,6 +6,7 @@ and recommending the optimal configuration for final evaluation.
 """
 
 import argparse
+import json
 from pathlib import Path
 import pandas as pd
 import torch
@@ -73,6 +74,18 @@ def main():
     print(agg.head(5))
 
     best_cfg = agg.index[0]
+    config_path = out_path.with_name('best_denoising_config.json')
+    config_path.write_text(json.dumps({
+        'alpha': float(best_cfg[0]),
+        'beta': float(best_cfg[1]),
+        'domain': best_cfg[2],
+        'dev_folds': [1],
+        'selection_metric': 'mean_accuracy_across_noise_and_snr',
+        'model_name': args.model_name,
+        'seed': args.seed,
+        'samples_per_class': args.samples_per_class,
+    }, indent=2) + '\n', encoding='utf-8')
+    print(f'Frozen configuration saved to: {config_path}')
     print(f"\nRecommended optimal configuration: alpha={best_cfg[0]}, beta={best_cfg[1]}, domain='{best_cfg[2]}'")
 
 
