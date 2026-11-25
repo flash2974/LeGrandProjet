@@ -22,8 +22,8 @@ def main():
 
     dev_dataset = ESC50Dataset(data_dir=dest, folds=[1])
     eval_dataset = ESC50Dataset(data_dir=dest, folds=[2, 3, 4, 5])
-    print(f"Development set (Fold 1): {len(dev_dataset)} clips (40 clips x 50 classes)")
-    print(f"Evaluation set (Folds 2-5): {len(eval_dataset)} clips (160 clips x 50 classes)")
+    print(f"Development set (Fold 1): {len(dev_dataset)} clips (8 clips x 50 classes)")
+    print(f"Evaluation set (Folds 2-5): {len(eval_dataset)} clips (32 clips x 50 classes)")
 
     print("\n--- Acoustic Taxonomy Breakdown ---")
     for group, classes in TAXONOMY.items():
