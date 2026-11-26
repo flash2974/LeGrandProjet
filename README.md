@@ -169,6 +169,57 @@ uv run python scripts/run_dev_tuning.py --samples-per-class 8
 ```
 Les résultats sont enregistrés dans `outputs/metrics/dev_tuning_results.csv`.
 
+Le réglage produit aussi `outputs/metrics/best_denoising_config.json`, sélectionné
+sur l'accuracy moyenne des six conditions du jeu de développement. Pour appliquer
+ces paramètres figés à l'évaluation, utiliser :
+
+```bash
+uv run python scripts/run_evaluation.py --folds 2 3 4 5 --denoising-config outputs/metrics/best_denoising_config.json
+```
+
+Ce mode refuse un chevauchement avec les folds de développement et vérifie que le
+modèle CLAP est identique. Le fichier `experiment_config.json` conserve les
+paramètres de sélection, les descriptions des classes et les fichiers évalués.
+
+**État de validation :** les modules de données sont désormais inclus dans le dépôt.
+Le bruit ajouté et le segment de référence utilisent deux flux aléatoires distincts.
+Les sorties déjà enregistrées dans les notebooks précèdent cette correction et
+doivent être recalculées avant d'être présentées comme résultats de ce protocole.
+Les tests locaux de traitement audio et de données passent. Un premier pilote
+CLAP réel a été exécuté sur le fold 1 ; le réglage sur développement et
+l'évaluation finale ESC-50 restent à réaliser.
+
+### Pilote de développement (50 extraits)
+
+```bash
+uv run python scripts/run_pilot.py --samples-per-class 1
+```
+
+Le script télécharge seulement les WAV sélectionnés, utilise un extrait par classe
+du fold 1 et compare les 13 conditions (original, puis bruité/débruité pour les six
+combinaisons bruit/SNR). Les fichiers sont enregistrés séparément dans
+`outputs/pilot_dev/` : métriques, 650 prédictions, nombres de corrections et de
+dégradations appariées, configuration, versions et empreintes des fichiers audio.
+
+Lors du premier essai, l'accuracy sur les sons originaux était de 82 %. Avec les
+paramètres fixes alpha=1.5, beta=0.02 en puissance, les résultats étaient :
+
+| Bruit | SNR | Accuracy bruitée | Accuracy débruitée |
+|---|---|---|---|
+| Blanc | 20 dB | 82 % | 82 % |
+| Blanc | 10 dB | 76 % | 80 % |
+| Blanc | 0 dB | 64 % | 68 % |
+| Rose | 20 dB | 82 % | 78 % |
+| Rose | 10 dB | 78 % | 72 % |
+| Rose | 0 dB | 68 % | 62 % |
+
+Le SNR s'améliore dans les six cas, sans amélioration systématique de la
+classification. Ces chiffres sont exploratoires : un seul extrait par classe,
+une graine, aucun réglage préalable des paramètres. Ils ne constituent pas des
+résultats de test final. L'inférence a pris environ 148 secondes sur CPU.
+Ce pilote a utilisé Python 3.12.10, PyTorch 2.14.0+cpu et Transformers 5.23.0 ;
+l'environnement complet verrouillé par `uv.lock` n'a pas encore été validé.
+
 ### 3. Évaluation complète sur les partitions de test
 Évalue CLAP sur les 3 conditions (Clean, Noisy, Denoised) sur les partitions 2 à 5 avec les hyperparamètres optimaux figés :
 ```bash
