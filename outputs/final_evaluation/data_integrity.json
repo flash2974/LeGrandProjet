@@ -1,0 +1,11 @@
+{
+  "audio_files": 2000,
+  "sample_rates": {
+    "44100": 2000
+  },
+  "channel_counts": {
+    "1": 2000
+  },
+  "duration_seconds": 5,
+  "duration_failures": []
+}

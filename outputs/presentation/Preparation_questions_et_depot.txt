@@ -1,0 +1,34 @@
+PRÉPARATION AUX QUESTIONS — Tony Touak et Nathan Domenichini
+
+Pourquoi CLAP ?
+Il permet de comparer un son à des descriptions textuelles sans entraîner un classifieur sur ESC-50. Nous conservons les descriptions et les poids pour isoler l’effet du prétraitement audio.
+
+Pourquoi ne pas évaluer les cinq folds ensemble ?
+Le fold 1 sert au choix des paramètres. Les folds 2 à 5 restent séparés pour l’évaluation finale. Les 300 sons inutilisés du fold 1 ne deviennent pas des données de test.
+
+Comment les paramètres sont-ils choisis ?
+Quatre configurations fixées à l’avance, alpha dans {1,2}, beta dans {0.02,0.05}, soustraction de puissance. Le critère est l’accuracy moyenne sur six conditions de développement. Un seul réglage global est ensuite appliqué au test.
+
+Le débruiteur a-t-il accès au son propre ?
+Non. Le son propre sert au dosage contrôlé du bruit, à l’évaluation du SNR et à l’illustration. Le débruiteur reçoit le son bruité et une référence de bruit distincte, générée par un flux aléatoire indépendant. Nous supposons un bruit stationnaire et une référence représentative.
+
+Pourquoi SNR et accuracy peuvent-ils évoluer différemment ?
+Le SNR mesure l’erreur de reconstruction dans le domaine temporel. CLAP décide à partir de représentations apprises. Une amélioration du premier critère n’impose donc pas celle du second. Une atténuation d’indices utiles ou des artefacts sont des explications possibles, pas des mécanismes causalement démontrés ici.
+
+Les différences sont-elles fiables ?
+Nous comparons les mêmes 1 600 sons. Les intervalles à 95 % sont obtenus avec 4 000 réplications bootstrap appariées regroupées par source originale. Les résultats par classe et les exemples restent exploratoires. Une graine unique ne quantifie pas la variabilité entre réalisations de bruit.
+
+Pourquoi ces exemples ?
+Ils illustrent une correction et une détérioration malgré un gain de SNR. Ils sont choisis à 0 dB parmi les changements appariés, près du gain SNR médian de chaque groupe. Leur fréquence réelle est donnée par les tableaux globaux.
+
+Le signal original est-il réellement sans bruit ?
+Le terme propre désigne ici l’enregistrement ESC-50 original. Il peut déjà contenir un fond sonore. Le SNR mesure la perturbation et la reconstruction par rapport à cet original, pas la séparation parfaite d’un événement et de son ambiance.
+
+Quelle est votre contribution ?
+Une étude contrôlée et reproductible de la relation entre débruitage spectral et reconnaissance par CLAP. Nous ne proposons ni un nouveau modèle ni une nouvelle méthode de soustraction spectrale.
+
+Quelles limites mentionner ?
+Un checkpoint, un gabarit de description, une graine, des bruits synthétiques stationnaires, une référence de bruit disponible et une grille de développement limitée. Nous n’avons pas audité le recouvrement éventuel des données de préentraînement du modèle avec ESC-50.
+
+Avant la présentation
+Vérifier votre créneau et celui du groupe à évaluer. Déposer les diapositives et l’abstract sur OpenReview avant le passage. Répéter neuf minutes trente d’exposé pour conserver trente secondes de marge, puis prévoir dix minutes de questions. Les intervenants indiqués dans les notes sont une proposition de répartition. Garder les sons disponibles localement. Le fichier Demo_audio_20s.wav enchaîne les versions bruitée puis débruitée du premier exemple, puis celles du second : quatre extraits de cinq secondes, soit vingt secondes. Ouvrir le lecteur avant la présentation, ou omettre l’écoute si elle ralentit l’exposé. Envoyer la review au groupe évalué en mettant le professeur en copie, puis l’inclure dans la soumission selon ses consignes. Sa qualité compte pour 5/45 de la note du projet. Le document détaillé de review n’a pas été accessible automatiquement.

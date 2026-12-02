@@ -186,8 +186,12 @@ Le bruit ajouté et le segment de référence utilisent deux flux aléatoires di
 Les sorties déjà enregistrées dans les notebooks précèdent cette correction et
 doivent être recalculées avant d'être présentées comme résultats de ce protocole.
 Les tests locaux de traitement audio et de données passent. Un premier pilote
-CLAP réel a été exécuté sur le fold 1 ; le réglage sur développement et
-l'évaluation finale ESC-50 restent à réaliser.
+CLAP réel a été exécuté sur le fold 1. Le réglage sur 100 sons de développement
+et l'évaluation finale sur les 1 600 sons des folds 2 à 5 sont terminés ;
+le notebook 03 et `outputs/final_evaluation/` contiennent les résultats actuels.
+L'accuracy originale est de 85,06 %. Le débruitage apporte +5,44 points en bruit
+blanc à 0 dB et -1,69 point en bruit rose à 20 dB. Les quatre autres intervalles
+descriptifs à 95 % incluent zéro. Les 29 tests locaux passent.
 
 ### Pilote de développement (50 extraits)
 
@@ -303,6 +307,43 @@ Tests validés :
 - Cohérence de la taxonomie et des gabarits de prompts d'ESC-50.
 
 ---
+
+## Évaluation finale et présentation du 2 décembre
+
+L'expérience de présentation utilise une grille déclarée avant le test :
+alpha dans `{1, 2}`, beta dans `{0.02, 0.05}`, soustraction de puissance.
+La sélection porte sur 100 sons équilibrés du fold 1, selon l'accuracy moyenne
+des six conditions. La configuration sélectionnée est ensuite figée pour les
+1 600 sons des folds 2 à 5. Les quatre configurations ne sont pas réévaluées
+sur le test pour en choisir une autre.
+
+```bash
+uv run python scripts/run_presentation_experiment.py
+uv run python scripts/analyze_final_evaluation.py
+uv run python scripts/prepare_presentation_materials.py
+uv run python scripts/build_final_notebook.py
+```
+
+Le calcul sauvegarde les prédictions tous les 100 extraits et peut reprendre
+les lots terminés. Les graines sont conservées exactement entre le calcul par
+lots et le calcul en une seule fois. Les métriques finales sont recalculées sur
+les 1 600 prédictions de chaque condition, sans moyenner les macro-F1 des lots.
+
+Les analyses se trouvent dans `outputs/final_evaluation/`. Les intervalles
+des gains d'accuracy utilisent 4 000 réplications bootstrap appariées, regroupées
+par source originale. Ils sont descriptifs, pour une seule graine de bruit.
+Les comparaisons par classe conservent les six conditions séparément et les
+exemples qualitatifs sont explicitement illustratifs.
+
+Le notebook `notebooks/03_final_evaluation_presentation.ipynb` est le support
+d'analyse finale. Les anciennes sorties enregistrées dans les notebooks 01 et
+02 restent des illustrations préliminaires.
+
+Les supports prêts à relire se trouvent dans `outputs/presentation/` après
+génération : PowerPoint éditable, PDF, abstract, notes orales et préparation aux
+questions. L'exposé prévoit neuf diapositives en dix minutes et une annexe
+masquée dans le PowerPoint pour la discussion. Leur export utilise le runtime
+de présentation fourni avec Codex, distinct de l'environnement Python `uv`.
 
 ## 📚 Références
 

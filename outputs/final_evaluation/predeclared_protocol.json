@@ -1,0 +1,36 @@
+{
+  "dev_folds": [
+    1
+  ],
+  "eval_folds": [
+    2,
+    3,
+    4,
+    5
+  ],
+  "dev_samples_per_class": 2,
+  "alphas": [
+    1.0,
+    2.0
+  ],
+  "betas": [
+    0.02,
+    0.05
+  ],
+  "domains": [
+    "power"
+  ],
+  "seed": 42,
+  "noise_types": [
+    "white",
+    "pink"
+  ],
+  "snr_levels_db": [
+    20.0,
+    10.0,
+    0.0
+  ],
+  "chunk_size": 100,
+  "model_name": "laion/clap-htsat-unfused",
+  "noise_protocol": "independent_seedsequence_streams_v1"
+}

@@ -31,3 +31,8 @@ outputs/metrics/
 
 .agents
 .pytest_cache
+/tmp/
+/outputs/presentation_experiment.log
+/outputs/presentation_postprocess.log
+/.chart-data-*/
+/.codex-finalizer/
