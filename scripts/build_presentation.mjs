@@ -1,4 +1,4 @@
-import fs from 'node:fs/promises';
+﻿import fs from 'node:fs/promises';
 import path from 'node:path';
 import {pathToFileURL} from 'node:url';
 
@@ -94,7 +94,7 @@ const q=n=>Number(n.toFixed(6));
  text(s,'Sélection : maximum des 50 scores',65,503,755,35,24);
  text(s,'Scores fictifs : chien 0,80   pluie 0,25   moteur 0,10',65,555,755,35,24);
  text(s,'Classe prédite : chien',65,602,755,38,24,false,C.green);
- note(s,'50 secondes. Tony. CLAP transforme les sons et les descriptions textuelles en vecteurs dans un même espace. Prenons un aboiement. L’encodeur audio produit son vecteur, tandis que l’encodeur de texte produit ceux des cinquante descriptions candidates. On calcule ensuite leur similarité cosinus : le produit scalaire divisé par le produit des normes. On retient la description qui obtient le score maximal. Dans cet exemple fictif, chien obtient 0,80 et devient la classe prédite. Ces scores ne sont pas des probabilités. Dans toute l’expérience, nous gardons le même modèle préentraîné, les mêmes poids et les mêmes descriptions en anglais. Nous modifions uniquement le signal audio.\n\nRéférences, à ne pas lire à voix haute : '+sourceClap+' Checkpoint : https://huggingface.co/laion/clap-htsat-unfused');
+ note(s,'60 secondes. Tony. CLAP transforme les sons et les descriptions textuelles en vecteurs dans un même espace. Prenons un aboiement. L’encodeur audio produit son vecteur, tandis que l’encodeur de texte produit ceux des cinquante descriptions candidates. On calcule ensuite leur similarité cosinus : le produit scalaire divisé par le produit des normes. On retient la description qui obtient le score maximal. Dans cet exemple fictif, chien obtient 0,80 et devient la classe prédite. Ces scores ne sont pas des probabilités. Dans toute l’expérience, nous gardons le même modèle préentraîné, les mêmes poids et les mêmes descriptions en anglais. Nous modifions uniquement le signal audio. Des travaux comme ceux de Vo et ses collègues corrigent les scores avec des descriptions conditionnées par le bruit. Notre étude intervient avant CLAP, sur le signal, sans proposer une nouvelle méthode.\n\nRéserve pour les questions : nous ne comparons pas expérimentalement notre méthode à DAS et ne revendiquons aucune supériorité. Vo, Zaheer et Park, Drift-Augmented Scoring, 2026, https://arxiv.org/abs/2606.04844\n\nRéférences, à ne pas lire à voix haute : '+sourceClap+' Checkpoint : https://huggingface.co/laion/clap-htsat-unfused');
 
 }
 {
@@ -130,7 +130,7 @@ const q=n=>Number(n.toFixed(6));
  text(s,'α = 1       β = 0,05',880,455,310,40,25,true);
  text(s,'Puissance conservée : max(10 − 1 × 4, 0,05 × 10) = 6',85,548,1090,45,29,true,C.green);
  text(s,'α règle la soustraction. β impose un plancher de puissance.',65,625,1150,35,24);
- note(s,'60 secondes. Tony. Nous ajoutons un bruit dont la puissance est calibrée par rapport à celle de chaque extrait. Une mise à l’échelle commune évite l’écrêtage sans modifier le SNR visé. Le profil spectral du bruit est estimé à partir d’un segment de référence généré séparément, sans consulter le signal propre. Dans le domaine STFT, alpha règle la force de la soustraction. Le plancher beta évite de mettre brutalement toutes les faibles composantes à zéro. Dans l’exemple pédagogique, une case contient une puissance de dix, dont quatre estimées comme bruit. Avec alpha égal à un, il reste six. Le plancher vaut 0,5 et ne s’active donc pas ici. Nous conservons la phase du signal bruité et reconstruisons avec la STFT inverse. Les quatre configurations explorées utilisent alpha égal à un ou deux et beta égal à 0,02 ou 0,05, dans le domaine de puissance. Nous supposons donc un bruit stationnaire et l’accès à une référence représentative. Référence : Boll, Suppression of Acoustic Noise in Speech Using Spectral Subtraction, IEEE TASSP, 1979, DOI 10.1109/TASSP.1979.1163209.');
+ note(s,'60 secondes. Tony. Nous ajoutons un bruit dont la puissance est calibrée par rapport à celle de chaque extrait. Une mise à l’échelle commune évite l’écrêtage sans modifier le SNR visé. Le profil spectral du bruit est estimé à partir d’un segment de référence généré séparément, sans consulter le signal propre. Dans le domaine STFT, alpha règle la force de la soustraction. Le plancher beta évite de mettre brutalement toutes les faibles composantes à zéro. Dans l’exemple pédagogique, une case contient une puissance de dix, dont quatre estimées comme bruit. Avec alpha égal à un, il reste six. Le plancher vaut 0,5 et ne s’active donc pas ici. Nous conservons la phase du signal bruité et reconstruisons avec la STFT inverse. Les quatre configurations explorées utilisent alpha égal à un ou deux et beta égal à 0,02 ou 0,05, dans le domaine de puissance. Nous supposons donc un bruit stationnaire et l’accès à une référence représentative. Détails techniques pour les questions, à ne pas lire systématiquement : STFT du débruiteur avec fenêtre Hann de 1 024 échantillons, pas de 256 échantillons, soit 75 % de recouvrement. Le profil de bruit est la moyenne temporelle des puissances de la STFT de la référence indépendante. Pour chaque fréquence k et trame m : P_est(k,m) = max(|Y(k,m)|² − alpha P_bruit(k), beta |Y(k,m)|²). On prend la racine pour retrouver le module, puis on réutilise la phase bruitée. Ces paramètres concernent notre débruiteur, pas le frontal interne de CLAP. Référence : Boll, Suppression of Acoustic Noise in Speech Using Spectral Subtraction, IEEE TASSP, 1979, DOI 10.1109/TASSP.1979.1163209.');
 }
 
 if(data){
@@ -160,7 +160,7 @@ if(data){
  }
  {
   const s=slide('SNR et reconnaissance',7);
-  const series=data.paired.map(r=>({name:`${r.noise_type==='white'?'Blanc':'Rose'} ${r.snr_db} dB`,xValues:[q(r.mean_snr_gain)],values:[q(r.delta_accuracy_pp)],marker:{symbol:r.noise_type==='white'?'circle':'diamond',size:11,fill:r.noise_type==='white'?C.blue:C.orange},dataLabels:{showSeriesName:true,position:r.noise_type==='pink'&&r.snr_db===0?'bottom':'top',textStyle:{fontSize:18,typeface:'Arial'}}}));
+  const series=data.paired.map(r=>({name:`${r.noise_type==='white'?'Blanc':'Rose'} ${r.snr_db} dB`,xValues:[q(r.mean_snr_gain)],values:[q(r.delta_accuracy_pp)],marker:{symbol:r.noise_type==='white'?'circle':'diamond',size:11,fill:r.noise_type==='white'?C.blue:C.orange},dataLabels:{showSeriesName:true,position:r.noise_type==='white'&&r.snr_db===20?'right':r.noise_type==='pink'&&r.snr_db===0?'bottom':'top',textStyle:{fontSize:18,typeface:'Arial'}}}));
   const gains=data.paired.map(r=>r.mean_snr_gain);
   series.push({name:'Aucun changement',xValues:[q(Math.min(0,...gains)),q(Math.max(...gains)+.3)],values:[0,0],line:{fill:'#778594',width:1},marker:{symbol:'none'},dataLabels:{showSeriesName:false}});
   const ch=s.charts.add('scatter',{position:{left:65,top:175,width:820,height:445},series,scatterOptions:{style:'lineWithMarkers'},hasLegend:false,xAxis:{title:'Gain moyen de SNR (dB)',textStyle:{fontSize:19,typeface:'Arial'},majorGridlines:{fill:'#E3E8EE',width:1}},yAxis:{title:'Gain d’accuracy (points)',textStyle:{fontSize:19,typeface:'Arial'},majorGridlines:{fill:'#E3E8EE',width:1}}});chartStyle(ch);
@@ -220,7 +220,7 @@ for(const [i,s]of P.slides.items.entries()){
 }
 const candidate=path.join(build,layoutOnly?'layout_test.pptx':'candidate'+suffix+'.pptx');
 await(await PresentationFile.exportPptx(P)).save(candidate);
-await fs.writeFile(path.join(build,'notes.txt'),'NOTES ORALES — 10 SLIDES ET 1 ANNEXE\n\nDurée cible : 9 min 20, dont 20 secondes d’écoute au maximum.\nTony : slides 1 à 4 et 10. Nathan : slides 5 à 9.\nSlide 11 : annexe pour les questions. Références et données de réserve : ne pas lire à voix haute.\nDurées indicatives, à valider en répétition.\n\n'+notes.map((n,i)=>`DIAPOSITIVE ${i+1}\n${n}`).join('\n\n'));
+await fs.writeFile(path.join(build,'notes.txt'),'NOTES ORALES — 10 SLIDES ET 1 ANNEXE\n\nDurée cible : 9 min 30, dont 20 secondes d’écoute au maximum.\nTony : slides 1 à 4 et 10. Nathan : slides 5 à 9.\nSlide 11 : annexe pour les questions. Références et données de réserve : ne pas lire à voix haute.\nDurées indicatives, à valider en répétition.\n\n'+notes.map((n,i)=>`DIAPOSITIVE ${i+1}\n${n}`).join('\n\n'));
 if(!layoutOnly){
  const skill='C:/Users/tonyt/.codex/plugins/cache/openai-primary-runtime/presentations/26.1112.11217/skills/presentations';
  const {finalizePresentation}=await import(pathToFileURL(path.join(skill,'container_tools/artifact_tool_utils.mjs')));
@@ -241,3 +241,4 @@ if(!layoutOnly){
  await fs.copyFile(path.join(build,'notes.txt'),path.join(output,'Notes_orales.txt'));
 }
 console.log(`Built ${P.slides.items.length} slides: ${candidate}`);
+

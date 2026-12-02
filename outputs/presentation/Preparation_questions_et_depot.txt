@@ -32,3 +32,12 @@ Un checkpoint, un gabarit de description, une graine, des bruits synthétiques s
 
 Avant la présentation
 Vérifier votre créneau et celui du groupe à évaluer. Déposer les diapositives et l’abstract sur OpenReview avant le passage. Répéter neuf minutes trente d’exposé pour conserver trente secondes de marge, puis prévoir dix minutes de questions. Les intervenants indiqués dans les notes sont une proposition de répartition. Garder les sons disponibles localement. Le fichier Demo_audio_20s.wav enchaîne les versions bruitée puis débruitée du premier exemple, puis celles du second : quatre extraits de cinq secondes, soit vingt secondes. Ouvrir le lecteur avant la présentation, ou omettre l’écoute si elle ralentit l’exposé. Envoyer la review au groupe évalué en mettant le professeur en copie, puis l’inclure dans la soumission selon ses consignes. Sa qualité compte pour 5/45 de la note du projet. Le document détaillé de review n’a pas été accessible automatiquement.
+
+
+POSITIONNEMENT ET STFT — COMPLÉMENT VÉRIFIÉ
+
+Vo, Zaheer et Park (2026), Drift-Augmented Scoring : correction des scores cosinus à partir de descriptions conditionnées par le bruit. Notre intervention porte sur le signal avant CLAP. Aucune comparaison expérimentale à DAS, aucune revendication de supériorité. Référence : https://arxiv.org/abs/2606.04844
+
+Débruiteur : fenêtre Hann, n_fft=1024, hop=256, recouvrement 75 %. Profil de bruit moyenné sur les trames de la référence indépendante. Soustraction de puissance, alpha=1, beta=0,05. Racine carrée puis reconstruction avec la phase bruitée. Paramètres distincts de ceux du frontal interne de CLAP.
+
+Les fichiers de l’évaluation complète sont dans outputs/final_evaluation/ et les scripts dans scripts/. Les six WAV et Demo_audio_20s.wav sont dans outputs/final_evaluation/examples/.
