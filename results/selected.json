@@ -1,0 +1,62 @@
+{
+  "subtraction": {
+    "alpha": 0.5,
+    "beta": 0.6
+  },
+  "subtraction_per_condition": {
+    "white_20": {
+      "alpha": 0.5,
+      "beta": 0.8
+    },
+    "white_10": {
+      "alpha": 2.0,
+      "beta": 0.6
+    },
+    "white_0": {
+      "alpha": 0.5,
+      "beta": 0.4
+    },
+    "pink_20": {
+      "alpha": 0.5,
+      "beta": 0.6
+    },
+    "pink_10": {
+      "alpha": 0.5,
+      "beta": 0.6
+    },
+    "pink_0": {
+      "alpha": 0.5,
+      "beta": 0.05
+    }
+  },
+  "wiener": {
+    "eta": 0.5,
+    "beta": 0.4
+  },
+  "wiener_per_condition": {
+    "white_20": {
+      "eta": 0.98,
+      "beta": 0.4
+    },
+    "white_10": {
+      "eta": 0.5,
+      "beta": 0.4
+    },
+    "white_0": {
+      "eta": 0.0,
+      "beta": 0.4
+    },
+    "pink_20": {
+      "eta": 0.9,
+      "beta": 0.4
+    },
+    "pink_10": {
+      "eta": 0.9,
+      "beta": 0.4
+    },
+    "pink_0": {
+      "eta": 0.5,
+      "beta": 0.4
+    }
+  }
+}
