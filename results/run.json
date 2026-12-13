@@ -1,0 +1,29 @@
+{
+  "model": "laion/clap-htsat-unfused",
+  "prompt": "this is the sound of {}",
+  "test_folds": [
+    2,
+    3,
+    4,
+    5
+  ],
+  "test_seeds": [
+    42,
+    43,
+    44,
+    45,
+    46
+  ],
+  "dev_folds": [
+    1
+  ],
+  "dev_seed": 7,
+  "clips": 1600,
+  "predictions": 577600,
+  "packages": {
+    "torch": "2.15.0",
+    "transformers": "5.23.0",
+    "numpy": "2.5.5",
+    "scipy": "1.18.1"
+  }
+}
