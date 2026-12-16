@@ -9,27 +9,24 @@ authors = [
 ]
 requires-python = ">=3.12"
 dependencies = [
-    "ipywidgets>=8.1.9",
-    "jupyterlab>=4.6.6",
-    "librosa>=1.0.1",
     "matplotlib>=3.11.2",
     "numpy>=2.5.5",
     "pandas>=3.1.1",
-    "pytest>=9.2.0",
-    "requests>=2.34.2",
     "scikit-learn>=1.9.1",
     "scipy>=1.18.1",
-    "seaborn>=0.13.2",
     "soundfile>=0.14.0",
+    "threadpoolctl>=3.5",
     "torch>=2.15.0",
-    "torchaudio>=2.11.1",
     "tqdm>=4.70.1",
     "transformers>=5.23.0",
 ]
 
+[dependency-groups]
+dev = ["pytest>=9.2.0"]
+notebook = ["ipywidgets>=8.1.9", "jupyterlab>=4.6.6"]
+
 [tool.pytest.ini_options]
 testpaths = ["tests"]
-norecursedirs = ["data", ".venv", "build", "dist"]
 
 [build-system]
 requires = ["uv_build>=0.13.4,<0.14.0"]
