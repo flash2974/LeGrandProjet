@@ -1,0 +1,5 @@
+pick,gain,snr_gain,family,alpha,eta,beta
+subtraction,2.500000000000002,1.0735183333333325,subtraction,0.5,,0.6
+subtraction_max_snr,-6.7916666666666625,5.099928333333333,subtraction,2.0,,0.02
+wiener,2.749999999999997,2.7700450000000014,wiener,,0.5,0.4
+wiener_max_snr,-7.249999999999989,6.386975,wiener,,0.9,0.02
