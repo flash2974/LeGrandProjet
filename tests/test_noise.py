@@ -1,78 +1,51 @@
-"""Unit tests for noise generation and calibrated SNR noise addition."""
-
 import numpy as np
 import pytest
-from clap_spectral_robustness.audio.noise import (
-    generate_white_noise,
-    generate_pink_noise,
-    add_noise,
-)
-from clap_spectral_robustness.audio.metrics import compute_snr
+from scipy.signal import welch
+
+from clap_spectral_robustness.metrics import snr_db
+from clap_spectral_robustness.noise import GENERATORS, PEAK, mix, pink_noise
+
+TONE = np.float32(0.5 * np.sin(2 * np.pi * 440 * np.arange(240_000) / 48_000))
 
 
-def test_white_noise_properties():
-    length = 48000
-    noise = generate_white_noise(length, rng=np.random.default_rng(42))
-    assert len(noise) == length
-    assert np.isclose(np.mean(noise), 0.0, atol=0.05)
-    assert np.isclose(np.std(noise), 1.0, atol=0.05)
+def band_power(noise):
+    """Mean density between 500 Hz and 20 kHz."""
+    frequency, density = welch(noise, fs=48_000, nperseg=1024)
+    return density[(frequency > 500) & (frequency < 20_000)].mean()
 
 
-def test_pink_noise_properties():
-    length = 48000
-    noise = generate_pink_noise(length, rng=np.random.default_rng(42))
-    assert len(noise) == length
-    assert np.isclose(np.mean(noise), 0.0, atol=0.05)
-    assert np.isclose(np.std(noise), 1.0, atol=0.05)
+@pytest.mark.parametrize("noise_type", GENERATORS)
+@pytest.mark.parametrize("target", [20, 10, 0])
+def test_mixture_has_the_requested_snr_and_does_not_clip(noise_type, target):
+    mixture = mix(TONE, noise_type, target, seed=1)
+    assert snr_db(mixture.clean, mixture.noisy) == pytest.approx(target, abs=0.01)
+    assert np.abs(mixture.noisy).max() <= PEAK + 1e-6
 
 
-@pytest.mark.parametrize('noise_type', ['white', 'pink'])
-def test_reference_duration_does_not_change_added_noise(noise_type):
-    clean = (.1 * np.sin(np.arange(48000) * .1)).astype(np.float32)
-    first = add_noise(clean, noise_type, 10, seed=42, noise_ref_duration_samples=12000)
-    second = add_noise(clean, noise_type, 10, seed=42, noise_ref_duration_samples=24000)
-    repeated = add_noise(clean, noise_type, 10, seed=42, noise_ref_duration_samples=12000)
-    # A reference must not share the frequency-domain realization of added pink noise.
-    np.testing.assert_array_equal(first[0], second[0])
-    for actual, expected in zip(first, repeated):
-        np.testing.assert_array_equal(actual, expected)
+def test_pink_noise_slope_is_minus_one():
+    frequency, density = welch(pink_noise(262_144, np.random.default_rng(0)), nperseg=2048)
+    band = (frequency > 0.01) & (frequency < 0.4)
+    slope = np.polyfit(np.log(frequency[band]), np.log(density[band]), 1)[0]
+    assert slope == pytest.approx(-1, abs=0.1)
 
 
-def test_pink_noise_power_spectral_slope():
-    from scipy.signal import welch
-    noise = generate_pink_noise(262144, rng=np.random.default_rng(123))
-    frequency, power = welch(noise, nperseg=2048)
-    band = (frequency > .01) & (frequency < .4)
-    slope = np.polyfit(np.log10(frequency[band]), np.log10(power[band]), 1)[0]
-    assert -1.15 < slope < -.85
+@pytest.mark.parametrize("noise_type", GENERATORS)
+def test_reference_matches_the_added_noise_in_every_band(noise_type):
+    """Regression: the pink reference used to be 27 % too loud because it was normalised alone."""
+    ratios = []
+    for seed in range(20):
+        mixture = mix(TONE, noise_type, 0, seed)
+        ratios.append(band_power(mixture.reference) / band_power(mixture.noisy - mixture.clean))
+    assert np.mean(ratios) == pytest.approx(1, abs=0.04)
 
 
-@pytest.mark.parametrize("target_snr", [20.0, 10.0, 0.0])
-@pytest.mark.parametrize("noise_type", ["white", "pink"])
-def test_add_noise_snr_calibration(target_snr, noise_type):
-    # Create synthetic test signal (440 Hz sine wave)
-    sr = 48000
-    t = np.linspace(0, 1.0, sr, endpoint=False)
-    clean = (0.5 * np.sin(2 * np.pi * 440 * t)).astype(np.float32)
+@pytest.mark.parametrize("noise_type", GENERATORS)
+def test_reference_is_independent_of_the_added_noise(noise_type):
+    mixture = mix(TONE, noise_type, 0, seed=3)
+    added = (mixture.noisy - mixture.clean)[:len(mixture.reference)]
+    assert abs(np.corrcoef(np.diff(added), np.diff(mixture.reference))[0, 1]) < 0.05
 
-    noisy, noise_ref, clean_scaled = add_noise(
-        clean_signal=clean,
-        noise_type=noise_type,
-        snr_db=target_snr,
-        seed=123,
-        noise_ref_duration_samples=sr // 2,
-    )
 
-    assert len(noisy) == len(clean)
-    assert len(noise_ref) == sr // 2
-    assert not np.isnan(noisy).any()
-    assert np.max(np.abs(noisy)) <= 1.0
-
-    # Verify that measured SNR with clean_scaled matches target SNR accurately
-    measured_snr = compute_snr(clean_scaled, noisy)
-    assert np.isclose(measured_snr, target_snr, atol=0.5), f"Expected ~{target_snr} dB, got {measured_snr:.2f} dB"
-
-    # Verify that noise reference has matching power spectrum level
-    var_added = np.var(noisy - clean_scaled)
-    var_ref = np.var(noise_ref)
-    assert np.isclose(var_added, var_ref, rtol=0.25)
+def test_same_seed_same_mixture():
+    for first, second in zip(mix(TONE, "pink", 10, seed=5), mix(TONE, "pink", 10, seed=5)):
+        np.testing.assert_array_equal(first, second)
