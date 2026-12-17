@@ -1,8 +1,0 @@
-{
-  "prediction_count": 20800,
-  "test_files": 1600,
-  "test_sources": 1213,
-  "dev_test_source_overlap": 0,
-  "conditions": 13,
-  "files_per_class_per_condition": 32
-}

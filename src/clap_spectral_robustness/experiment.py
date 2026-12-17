@@ -16,7 +16,7 @@ from threadpoolctl import threadpool_limits
 from tqdm import tqdm
 
 from .clap import log_mel
-from .denoise import apply_gain, denoise, oracle_gain, posterior_snr
+from .denoise import apply_gain, decompose_gain, denoise, oracle_gain, posterior_snr
 from .esc50 import load_audio
 from .metrics import log_mel_distance_db, snr_db
 from .noise import clip_seed, mix
@@ -27,9 +27,10 @@ def clip_versions(clip, seeds, methods, diagnostics):
     """The original clip, then every (seed, condition, method) version of it, as CLAP inputs.
 
     `methods` maps each condition to {name: denoiser}. `diagnostics` adds the oracle gain and
-    splits what the classic settings do. Their gain G turns clean + noise into G clean + G noise:
-      "<name>_signal"    G clean          only the damage done to the sound itself
-      "<name>_residual"  clean + G noise  only the noise left behind
+    splits what the classic settings do, including the same mixture peak scale c:
+      "<name>_signal"    c G clean          only the damage done to the sound itself
+      "<name>_residual"  clean + c G noise  only the noise left behind
+    Components must not be peak-normalised independently.
     """
     original = load_audio(DATA_DIR, clip.filename)
     rows, features = [dict(method="original")], [log_mel([original])]
@@ -42,8 +43,9 @@ def clip_versions(clip, seeds, methods, diagnostics):
             if diagnostics:
                 audios["oracle"] = apply_gain(oracle_gain(noisy, clean), noisy)
                 for name in CLASSIC:
-                    audios[f"{name}_signal"] = apply_gain(gains[name], clean)
-                    audios[f"{name}_residual"] = clean + apply_gain(gains[name], noisy - clean)
+                    signal, residual = decompose_gain(gains[name], noisy, clean)
+                    audios[f"{name}_signal"] = signal
+                    audios[f"{name}_residual"] = residual
             clean_mel, *mels = log_mel([clean, *audios.values()])
             features.append(np.stack(mels))
             rows += [dict(method=name, seed=seed, noise=noise_type, snr=snr,

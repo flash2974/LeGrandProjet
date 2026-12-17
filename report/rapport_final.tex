@@ -1,0 +1,140 @@
+% Version courte relue à partir des formulations dictées par Tony.
+% Corrections conservées : langue, précision scientifique et reproductibilité.
+% Le résumé reste une proposition assemblée à partir de l'introduction et de la conclusion.
+\input{preambule}
+\begin{document}
+\maketitle
+\begin{abstract}
+L'objectif de notre projet est d'étudier l'effet de l'ajout de bruit et du débruitage sur la classification d'événements sonores avec CLAP, que nous ne réentraînons pas. Nous avons choisi deux méthodes de prétraitement, la soustraction spectrale et le filtre de Wiener. Nous utilisons ESC-50, avec 400 extraits pour choisir les paramètres et 1\,600 pour le test. Nous ajoutons du bruit blanc ou rose à des SNR de 20, 10 et 0\,dB, avec cinq graines aléatoires pour le test. Nos deux méthodes améliorent la reconnaissance à 10 et 0\,dB, avec un gain allant jusqu'à 6,85 points pour Wiener. À 20\,dB, les performances sont assez proches. Les réglages suivant le SNR ou la classification entraînent des résultats très différents. Une meilleure reconstruction selon le SNR ne garantit donc pas une meilleure reconnaissance.
+\end{abstract}
+
+\section{Introduction}
+Notre étude s'intéresse à la classification d'événements sonores à partir d'enregistrements, c'est-à-dire à associer un événement tel que l'aboiement d'un chien, le bruit d'un moteur ou de la pluie à un son. Néanmoins, le son qui nous intéresse et que l'on souhaite traiter peut être accompagné d'autres bruits environnants. Ces bruits peuvent masquer certaines informations et ont un impact sur ce que le modèle perçoit.
+
+Notre expérience s'intéresse justement à l'ajout de bruit sur différents événements pré-étiquetés, en contrôlant sa nature et son intensité. Nous avons choisi comme dataset de départ ESC-50, qui associe des enregistrements sonores à une classe précise\cite{piczak2015esc}.
+
+Nous avons choisi comme modèle CLAP, qui permet de comparer un son à des descriptions textuelles\cite{wu2023clap}. Comme notre expérience s'intéresse avant tout au prétraitement, c'est-à-dire à agir sur les enregistrements bruités avant qu'ils ne soient traités par le modèle, CLAP était un choix pertinent pour s'intégrer à notre pipeline comme système de reconnaissance. Les poids et les descriptions des classes sont conservés.
+
+Nous partons du postulat que le débruitage en prétraitement devrait permettre une meilleure reconnaissance et entraîner de meilleures performances du modèle. Cette intuition mérite tout de même d'être testée, car il est également possible que le débruiteur atténue une partie caractéristique du son et en modifie la structure, pouvant entraîner une mauvaise classification.
+
+Nous avons choisi deux méthodes de prétraitement, la soustraction spectrale et le filtre de Wiener, qui ne demandent pas de réentraîner un réseau de débruitage. Nous recherchons donc quelles conditions favorisent le débruitage et, à l'inverse, dans quelles conditions CLAP seul arrive à de meilleurs résultats, ainsi que la manière dont les erreurs varient selon les classes.
+
+\section{Travaux liés}
+En ce qui concerne les méthodes classiques de débruitage, l'article de Boll représente une bonne base sur la soustraction spectrale appliquée à la parole\cite{boll1979suppression}. Le principe est d'estimer le spectre du bruit à partir d'une référence, puis de retrancher cette contribution dans le domaine fréquentiel. Le traitement peut produire du bruit musical, sous forme de composantes tonales isolées et fluctuantes. L'étude de Berouti et ses coauteurs repose quant à elle sur la sursoustraction et le plancher spectral pour limiter les effets du bruit résiduel artificiel\cite{berouti1979enhancement}.
+
+En ce qui concerne le filtre de Wiener, nous nous sommes intéressés aux travaux de Scalart et Vieira Filho\cite{scalart1996speech}. Cette méthode applique un gain à chaque composante du spectre selon une estimation du rapport signal sur bruit. Dans notre implémentation, cette estimation prend également en compte la trame précédente à travers une approche \og decision-directed\fg{}\cite{ephraim1984speech}.
+
+Le débruitage a un objectif qui diffère de celui de la reconnaissance : il essaie de reconstruire le signal original et de réduire la contribution du bruit, tandis que le classifieur recherche des informations permettant d'identifier l'événement. Une composante faible ou irrégulière peut très bien être un indice permettant de retrouver l'événement sonore recherché. Le traitement peut également introduire des artefacts. Iwamoto et ses coauteurs s'intéressent aux effets des erreurs de débruitage sur la reconnaissance de la parole, notamment aux artefacts\cite{iwamoto2022artifacts}. Cet article renforce l'intérêt de distinguer qualité de reconstruction et performances de reconnaissance, bien que la parole soit différente des événements sonores étudiés ici.
+
+Nos dernières recherches se sont enfin intéressées à CLAP et à la robustesse au bruit. L'article de Wu et ses coauteurs présente la manière dont sont rapprochées les représentations d'un enregistrement et des descriptions dans un espace commun, grâce à un apprentissage contrastif sur des paires audio-texte\cite{wu2023clap}. Dans notre étude, nous nous intéressons en revanche à l'ajout de bruit puis au débruitage, qui influent sur les informations exploitées par le modèle.
+
+\section{Méthodologie}
+\subsection{Chaîne de traitement et classification}
+Dans notre méthodologie, nous comparons les prédictions suivant trois approches : le signal original sans bruit ajouté, sa version bruitée et sa version débruitée à travers notre prétraitement. Pour les deux autres approches, nous lui ajoutons un bruit $n(t)$. Le signal bruité est noté $y(t)=s(t)+n(t)$, l'amplitude du bruit étant ajustée pour atteindre le SNR souhaité. Enfin, pour le signal débruité, nous appliquons soit la soustraction spectrale, soit le filtre de Wiener au signal bruité, puis nous transmettons le résultat au modèle.
+
+CLAP reste figé suivant les trois approches. Nous utilisons le checkpoint \texttt{laion/clap-htsat-unfused}. Chaque classe possède une description avec la même base : \og this is the sound of \{classe\}\fg{}. CLAP encode séparément l'audio et les descriptions. La prédiction finale repose sur la similarité cosinus, en comparant la représentation audio aux cinquante représentations textuelles dans un espace commun. Le score maximal donne la prédiction retenue :
+\begin{equation}
+\widehat c=\underset{c\in\{1,\ldots,50\}}{\arg\max}\;
+\frac{\mathbf a^\top\mathbf t_c}{\|\mathbf a\|\,\|\mathbf t_c\|},
+\end{equation}
+où $\mathbf a$ désigne la représentation de l'enregistrement et $\mathbf t_c$ celle de la description de la classe $c$.
+
+\subsection{Débruitage spectral}
+Pour observer le contenu fréquentiel au fil du temps, nous utilisons une transformée de Fourier à court terme (STFT). Nous avons choisi des trames de 1\,024 échantillons et une fenêtre de Hann, avec un recouvrement de 75\,\%, soit un déplacement de 256 échantillons entre deux trames. Nous obtenons un spectre complexe $Y(k,m)$, où $k$ représente l'indice fréquentiel et $m$ la trame temporelle.
+
+La puissance du bruit $\Pn(k)$ est obtenue à chaque fréquence en faisant une moyenne des puissances mesurées sur une référence contenant uniquement du bruit. Nos deux méthodes utilisent un gain $G(k,m)$ appliqué au spectre bruité : $\widehat S(k,m)=G(k,m)Y(k,m)$. Nous modifions ainsi l'amplitude, mais conservons la phase du signal bruité. L'enregistrement peut ensuite être reconstruit par STFT inverse.
+
+Pour la soustraction spectrale, le gain est calculé selon :
+\begin{equation}
+G_{\mathrm{SS}}(k,m)=\sqrt{\max\left(1-\alpha\frac{\Pn(k)}{|Y(k,m)|^2},\beta\right)}.
+\end{equation}
+Le paramètre $\alpha$ influe sur la quantité de puissance retranchée. Un $\alpha$ grand renforce la soustraction, mais peut nous amener à atténuer certaines composantes utiles à la reconnaissance. Le paramètre $\beta$ fixe un plancher relatif de puissance, avec un gain minimal en amplitude de $\sqrt\beta$. Un $\beta$ grand aura tendance à conserver un bruit résiduel plus important. Le plancher est proportionnel à la puissance du signal bruité : $\beta|Y(k,m)|^2$.
+
+Nous testons ici quatre valeurs pour le paramètre $\alpha$, à savoir $0{,}5$, $1$, $1{,}5$ et $2$, tandis que les deux approches utilisent sept valeurs de $\beta$ : $0{,}02$, $0{,}05$, $0{,}1$, $0{,}2$, $0{,}4$, $0{,}6$ et $0{,}8$.
+
+Pour le filtre de Wiener, nous partons de la même estimation de puissance, mais le gain est calculé de manière différente. Nous calculons un SNR dit \emph{a posteriori}, $\gamma$. Pour obtenir une première estimation du SNR du signal utile, nous retirons la contribution moyenne du bruit en retranchant 1, puis ramenons les valeurs négatives à zéro :
+\begin{equation}
+\begin{aligned}
+\gamma(k,m)&=\frac{|Y(k,m)|^2}{\Pn(k)},\\
+\xii(k,m)&=\max\bigl(\gamma(k,m)-1,0\bigr).
+\end{aligned}
+\end{equation}
+Nous combinons cette estimation avec les informations issues de la trame précédente selon une approche dite \og decision-directed\fg{} :
+\begin{equation}
+\begin{split}
+\widehat\xi(k,m)={}&\eta\,\GW^2(k,m-1)\gamma(k,m-1)\\
+&+(1-\eta)\,\xii(k,m).
+\end{split}
+\end{equation}
+Le paramètre $\eta$ règle le poids du passé. Quand il est nul, on ne prend pas en considération la trame précédente ; quand il se rapproche de 1, son influence est très importante. Ce paramètre lisse les variations, mais l'estimation peut mettre plus de temps à prendre en compte des variations rapides du son. Pour la première trame, l'estimation est initialisée à partir de $\xii$. Enfin, le gain de Wiener est exprimé par :
+\begin{equation}
+\GW(k,m)=\max\left(\frac{\widehat\xi(k,m)}{1+\widehat\xi(k,m)},\sqrt\beta\right).
+\end{equation}
+Plus le SNR estimé est élevé, plus le gain se rapproche de 1. Le paramètre $\beta$ limite l'atténuation avec un gain minimal de $\sqrt\beta$.
+
+Nous testons ici quatre valeurs pour le paramètre $\eta$ : $0$, $0{,}5$, $0{,}9$ et $0{,}98$.
+
+\section{Expériences et résultats}
+\subsection{Protocole expérimental}
+Nous utilisons les données du dataset ESC-50, qui contient 2\,000 enregistrements de cinq secondes, répartis de manière équitable entre cinquante classes, soit quarante sons par classe. Nous conservons les cinq groupes officiels appelés \emph{folds}. Le fold 1 sert d'ensemble de développement : nous utilisons 400 extraits pour choisir les paramètres du débruitage. Les folds 2 à 5 nous servent d'ensemble de test, soit 1\,600 extraits pour évaluer les performances. Les enregistrements sont rééchantillonnés à 48\,kHz.
+
+En ce qui concerne les conditions de bruit, nous utilisons deux bruits synthétiques : le blanc, dont la densité spectrale de puissance est uniforme, et le rose, dont celle-ci décroît approximativement en $1/f$. Nous utilisons trois niveaux de SNR, à 20, 10 et 0\,dB. Un SNR de 0\,dB indique que le signal et le bruit ont la même puissance moyenne. En combinant les deux bruits et les trois SNR, nous arrivons donc à six conditions à tester.
+
+Notre évaluation utilise cinq graines aléatoires afin d'obtenir plusieurs réalisations du bruit pour chaque enregistrement. Pour un même extrait, une même condition et une même graine, les méthodes sont comparées sur un mélange bruité identique. Le développement utilise la graine 7 et le test les graines 42 à 46. L'estimation du bruit utilise une référence indépendante d'environ 0,46 seconde, contenant uniquement du bruit et générée au même niveau que le bruit ajouté.
+
+Nous partons de 28 configurations pour chaque méthode afin de sélectionner les paramètres de débruitage. Sur le fold 1, le réglage retenu correspond à celui qui maximise le taux de bonne classification moyen sur les six conditions. Ce réglage sera ensuite utilisé dans la phase de test pour les folds 2 à 5. Il reste donc figé durant le test. Les réglages retenus sont $(\alpha,\beta)=(0{,}5;0{,}6)$ pour la soustraction et $(\eta,\beta)=(0{,}5;0{,}4)$ pour Wiener. Aucun entraînement de CLAP n'est effectué.
+
+Nous évaluons la reconnaissance à l'aide du taux de bonne classification et du macro-F1, ainsi que la reconstruction à l'aide du SNR après traitement. Les différences de classification sont exprimées en points de pourcentage, avec des intervalles à 95\,\% obtenus par bootstrap apparié de 10\,000 tirages, regroupé par source originale après moyenne des cinq graines. Les tests de permutation appariés sont corrigés par la méthode de Holm sur les six conditions de chaque comparaison\cite{holm1979simple}.
+
+\subsection{Résultats principaux}
+\begin{figure*}[t]
+\centering
+% Deuxième ligne de la figure existante : exemple moteur uniquement.
+% Le PDF complet reste disponible dans figures/examples.pdf.
+\includegraphics[width=\textwidth,trim=0 112 0 90,clip]{figures/examples.pdf}
+\caption{Spectrogrammes log-mel d'un moteur en bruit blanc à 0\,dB. De gauche à droite : original, bruité, soustraction classique, soustraction réglée. Les titres indiquent les prédictions de CLAP. Chaque panneau couvre cinq secondes et 64 bandes mel, avec une même échelle de couleur. Exemple choisi après analyse (graine 42).}
+\label{fig:moteur}
+\end{figure*}
+\input{tableau_resultats}
+Sur les enregistrements originaux, CLAP atteint 85,13\,\% de bonne classification. Le tableau~\ref{tab:resultats} nous montre que plus le SNR est faible, plus il est difficile de reconnaître un son. Sans débruitage, on passe d'environ 83--85\,\% de reconnaissance à 20\,dB à environ 59--62\,\% à 0\,dB.
+
+On observe qu'à 20\,dB, les performances sans débruitage et avec débruitage sont assez proches. Quand on a affaire à un bruit faible, le débruitage n'apporte pas nécessairement de meilleurs résultats. Les intervalles à 95\,\% des différences incluent zéro : aucun effet clair n'est détecté.
+
+À l'inverse, plus le SNR baisse, plus les performances sont contrastées entre les versions bruitées et débruitées. À 10\,dB, on observe entre 1,84 et 2,33 points de pourcentage d'écart. Cette différence est encore plus importante à 0\,dB : pour le bruit blanc, on passe de 58,98\,\% à 65,83\,\% avec Wiener, soit près de 7 points. Pour le bruit rose, on passe de 62,01\,\% à 67,49\,\%, soit environ 5,5 points. Les gains des deux méthodes à 10 et 0\,dB sont significatifs après correction de Holm.
+
+Entre nos deux méthodes de débruitage, on observe des résultats assez similaires à 10 et 20\,dB. À 0\,dB, Wiener permet d'atteindre les meilleures prédictions, avec une différence de 2,15 points en bruit blanc et d'environ 0,51 point en bruit rose. Seule la différence en bruit blanc à 0\,dB est statistiquement significative. Les performances restent inférieures à celles des enregistrements originaux.
+
+\subsection{Reconstruction et reconnaissance}
+\input{tableau_reglages}
+Nous avons ensuite comparé nos choix de réglage selon le critère de sélection, à savoir la classification ou le SNR, pour nos deux méthodes de débruitage. Les chiffres du tableau~\ref{tab:reglages} concernent le développement, par rapport aux signaux bruités sans traitement.
+
+Ce qu'on observe, c'est que lorsqu'on choisit le SNR comme critère de sélection, les réglages dégradent la classification. Le gain moyen de SNR atteint 5,10\,dB avec la soustraction spectrale et 6,39\,dB avec Wiener, mais ces réglages entraînent une perte de classification de 6,79 points pour la soustraction spectrale et de 7,25 points pour Wiener.
+
+Quand le critère de sélection est la classification, le gain moyen de SNR est plus modéré : 1,07\,dB pour la soustraction spectrale contre 2,77\,dB pour Wiener. Ceci apporte une variation positive de la classification, avec un gain de 2,50 points pour la soustraction spectrale et de 2,75 points pour Wiener.
+
+Cela confirme nos premières suppositions sur la différence entre reconstruction selon le SNR et reconnaissance. La perte d'indices utiles et les artefacts sont des explications possibles, mais ces chiffres ne permettent pas de déterminer leur rôle respectif.
+
+\subsection{Différences entre classes}
+\input{tableau_classes}
+Si on s'intéresse à la classe \og hélicoptère\fg{} à 0\,dB, en moyenne sur les deux bruits, on observe que le rappel, qui mesure la proportion de vrais hélicoptères retrouvés, est de 17,19\,\% sans débruitage contre 45,00\,\% avec Wiener réglé. La précision, qui mesure la proportion de prédictions \og hélicoptère\fg{} correctes, passe de 25,13\,\% à 30,77\,\% (tableau~\ref{tab:helicoptere}).
+
+On observe en revanche qu'avec une soustraction classique ($\alpha=1$, $\beta=0{,}05$), la précision est de 15,36\,\%, inférieure aux 25,13\,\% sans débruitage et aux 28,83\,\% de la soustraction réglée. Cependant, c'est avec la soustraction classique qu'on obtient le rappel le plus élevé, à 94,06\,\%. La hausse d'une seule métrique, ici le rappel, ne suffit donc pas à conclure à une meilleure reconnaissance. Nos deux méthodes réglées améliorent le rappel et la précision sur cette classe.
+
+La figure~\ref{fig:moteur} donne un exemple de moteur classé comme hélicoptère après soustraction classique, alors que la soustraction réglée conserve la bonne prédiction.
+
+La comparaison avec les feux d'artifice et les pas montre aussi des résultats différents selon la classe. Pour les feux d'artifice, nos deux méthodes réglées améliorent le rappel et la précision. Pour les pas, Wiener fait au contraire baisser les deux mesures. Le gain global ne signifie donc pas que toutes les classes profitent du débruitage.
+
+Nous avons enfin accompagné nos expériences d'une analyse avec du bruit seul, sans événement sonore. Après soustraction spectrale classique, CLAP prédit la classe \og hélicoptère\fg{} dans 51,5\,\% des cas pour le bruit blanc et 87\,\% pour le bruit rose. Certaines caractéristiques du bruit après traitement peuvent donc orienter les prédictions vers cette classe. CLAP doit toutefois choisir parmi les cinquante catégories proposées.
+
+\subsection{Limites}
+Notre étude présente néanmoins certaines limites. Nous nous basons sur des bruits artificiels que nous contrôlons plutôt que sur des bruits d'environnements réels. De plus, nous n'utilisons qu'un seul checkpoint CLAP, ce qui ne permet pas de généraliser l'effet du prétraitement à d'autres modèles. Il faut aussi nuancer les interprétations des résultats par classe, qui ne permettent pas de démontrer à elles seules les mécanismes responsables des erreurs.
+
+\section{Conclusion}
+Pour conclure, nous avons pu voir que nos deux méthodes amélioraient la reconnaissance à 10 et 0\,dB, avec des gains significatifs. À 20\,dB, les écarts étaient faibles, voire parfois négatifs, sans effet clair détecté. Wiener obtient de meilleurs résultats à 0\,dB, bien que son avantage sur la soustraction ne soit significatif qu'en bruit blanc. Les performances restent inférieures à celles des enregistrements originaux.
+
+On a aussi vu que les réglages suivant le SNR ou la classification entraînaient des résultats très différents : ceux suivant le SNR dégradaient la classification, tandis que ceux suivant la reconnaissance apportaient des gains. Une meilleure reconstruction selon le SNR ne garantit donc pas une meilleure reconnaissance. Pour aller plus loin et prolonger cette étude, il serait pertinent de tester des bruits réels et non stationnaires, ainsi que d'autres modèles audio-texte que CLAP.
+
+\paragraph{Code.} Dépôt GitHub : \href{https://github.com/flash2974/LeGrandProjet}{flash2974/LeGrandProjet}.
+\bibliographystyle{IEEEtran}
+\bibliography{references}
+\end{document}

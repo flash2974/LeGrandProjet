@@ -1,0 +1,20 @@
+\begin{table}[t]
+\centering
+\caption{Taux de bonne classification (\%), moyennés sur les cinq graines de test. Sans bruit ajouté : 85,13\,\%. Les méthodes de débruitage utilisent les réglages retenus sur le développement.}
+\label{tab:resultats}
+\small
+\setlength{\tabcolsep}{3pt}
+\begin{tabular}{llrrr}
+\toprule
+Bruit & SNR & Sans & Soustraction & Wiener\\
+ & (dB) & débruitage & spectrale & \\
+\midrule
+Blanc & 20 & 83,46 & 83,66 & 83,48\\
+Blanc & 10 & 77,55 & 79,50 & 79,39\\
+Blanc & 0  & 58,98 & 63,68 & 65,83\\
+Rose  & 20 & 84,70 & 84,66 & 84,43\\
+Rose  & 10 & 79,21 & 81,24 & 81,54\\
+Rose  & 0  & 62,01 & 66,98 & 67,49\\
+\bottomrule
+\end{tabular}
+\end{table}

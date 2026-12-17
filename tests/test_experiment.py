@@ -1,5 +1,6 @@
 import numpy as np
 import pytest
+from types import SimpleNamespace
 
 from clap_spectral_robustness import experiment
 from clap_spectral_robustness.denoise import SpectralSubtraction
@@ -44,3 +45,30 @@ def test_seeds_change_the_noise_and_nothing_else():
 def test_tuning_noise_is_never_reused_for_testing():
     assert DEV_SEED not in TEST_SEEDS
     assert max(*TEST_SEEDS, DEV_SEED) - min(*TEST_SEEDS, DEV_SEED) < 1000  # otherwise clip seeds could collide
+
+
+def test_decomposition_keeps_a_shared_scale_when_a_component_exceeds_the_peak(monkeypatch):
+    """A low-pass filter can overshoot on one component despite an attenuating gain.
+
+    Partial cancellation keeps the mixture quiet, while the filtered clean square
+    wave exceeds 0.99. Normalising the components separately breaks additivity.
+    """
+    clean = np.float32(0.9 * np.sign(np.sin(2 * np.pi * 440 * np.arange(48_000) / 48_000)))
+    noisy = np.float32(0.5 * clean)
+    gain = np.zeros((513, 1), dtype=np.float32)
+    gain[:20] = 1.0
+    method = SimpleNamespace(gain=lambda _: gain)
+    methods = dict.fromkeys(CONDITIONS, {name: method for name in CLASSIC})
+    monkeypatch.setattr(experiment, "load_audio", lambda *_: clean)
+    monkeypatch.setattr(experiment, "mix", lambda *_: (noisy, np.ones(2048, dtype=np.float32), clean))
+
+    rows, audios = experiment.clip_versions(CLIP, [1], methods, diagnostics=True)
+    for noise, snr in CONDITIONS:
+        version = {row["method"]: audio for row, audio in zip(rows, audios)
+                   if (row.get("noise"), row.get("snr")) == (noise, snr)}
+        for name in CLASSIC:
+            assert np.abs(version[f"{name}_signal"]).max() > 0.99
+            np.testing.assert_allclose(
+                version[f"{name}_signal"] + version[f"{name}_residual"] - clean,
+                version[name], atol=1e-5,
+            )

@@ -1,7 +1,0 @@
-noise_type,target_snr_db,helped,hurt
-pink,0.0,5,8
-pink,10.0,1,4
-pink,20.0,1,3
-white,0.0,6,4
-white,10.0,3,1
-white,20.0,1,1

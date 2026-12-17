@@ -1,8 +1,9 @@
 import numpy as np
 import pytest
+from scipy.signal import istft, stft
 
-from clap_spectral_robustness.denoise import (SpectralSubtraction, Wiener, apply_gain, denoise, oracle_gain,
-                                              posterior_snr)
+from clap_spectral_robustness.denoise import (STFT, SpectralSubtraction, Wiener, apply_gain, decompose_gain,
+                                              denoise, oracle_gain, posterior_snr)
 from clap_spectral_robustness.metrics import snr_db
 from clap_spectral_robustness.noise import mix
 
@@ -54,3 +55,29 @@ def test_oracle_beats_the_estimators():
     noisy, reference, clean = mix(CHORD, "white", 0, seed=0)
     best = max(snr_db(clean, denoise(noisy, reference, method)) for method in METHODS)
     assert snr_db(clean, apply_gain(oracle_gain(noisy, clean), noisy)) > best
+
+
+@pytest.mark.parametrize("level", [0.2, 1.0])
+def test_main_filter_output_is_unchanged_by_the_decomposition_fix(level):
+    """Compare with the pre-fix implementation, including active peak scaling."""
+    audio = np.float32(level * np.sign(np.sin(2 * np.pi * 440 * TIME)))
+    gain = np.zeros((513, 1), dtype=np.float32)
+    gain[:20] = 1.0
+    _, _, spectrum = stft(audio, **STFT)
+    _, raw = istft(gain * spectrum, **STFT)
+    raw = raw[:len(audio)]
+    scale = min(1.0, 0.99 / max(np.abs(raw).max(), 1e-20))
+    assert (scale < 1.0) == (level == 1.0)
+    expected = np.float32(raw * scale)
+    np.testing.assert_array_equal(apply_gain(gain, audio), expected)
+
+
+def test_decomposition_uses_the_mixture_scale_when_its_peak_limit_is_active():
+    noisy = np.float32(np.sign(np.sin(2 * np.pi * 440 * TIME)))
+    clean = np.float32(0.5 * noisy)
+    gain = np.zeros((513, 1), dtype=np.float32)
+    gain[:20] = 1.0
+    signal, residual = decompose_gain(gain, noisy, clean)
+    denoised = apply_gain(gain, noisy)
+    np.testing.assert_allclose(signal, 0.5 * denoised, atol=1e-6)
+    np.testing.assert_allclose(signal + residual - clean, denoised, atol=1e-6)

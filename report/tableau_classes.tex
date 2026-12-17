@@ -1,0 +1,18 @@
+\begin{table}[t]
+\centering
+\caption{Rappel (R) et précision (P), en \%, à 0\,dB sur le test, moyennés sur les deux bruits. Trois classes choisies pour illustrer des effets différents.}
+\label{tab:helicoptere}
+\footnotesize
+\setlength{\tabcolsep}{2pt}
+\begin{tabular}{lrrrrrr}
+\toprule
+ & \multicolumn{2}{c}{Hélicoptère} & \multicolumn{2}{c}{Feux d'artifice} & \multicolumn{2}{c}{Pas}\\
+Traitement & R & P & R & P & R & P\\
+\midrule
+Sans débruitage & 17,19 & 25,13 & 14,38 & 66,85 & 79,06 & 82,06\\
+Soustr. classique & 94,06 & 15,36 & 59,69 & 67,23 & 60,31 & 81,43\\
+Soustr. réglée & 39,06 & 28,83 & 43,13 & 72,50 & 78,13 & 82,99\\
+Wiener réglé & 45,00 & 30,77 & 32,19 & 85,83 & 72,81 & 78,42\\
+\bottomrule
+\end{tabular}
+\end{table}

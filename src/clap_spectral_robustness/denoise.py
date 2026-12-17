@@ -56,11 +56,36 @@ def posterior_snr(noisy, reference):
     return np.maximum(np.abs(spectrum) ** 2, EPS) / np.maximum(profile, EPS)
 
 
-def apply_gain(gain, audio):
+def _filter(gain, audio):
+    """Linear STFT filtering, without a signal-dependent peak normalisation."""
     _, _, spectrum = stft(audio, **STFT)
     _, filtered = istft(gain * spectrum, **STFT)
-    filtered = filtered[:len(audio)]
-    return np.float32(filtered * min(1.0, 0.99 / max(np.abs(filtered).max(), EPS)))
+    return filtered[:len(audio)]
+
+
+def _peak_scale(audio):
+    return min(1.0, 0.99 / max(np.abs(audio).max(), EPS))
+
+
+def apply_gain(gain, audio):
+    filtered = _filter(gain, audio)
+    return np.float32(filtered * _peak_scale(filtered))
+
+
+def decompose_gain(gain, noisy, clean):
+    """Return filtered signal and intact signal plus filtered residual noise.
+
+    Use the *mixture's* output peak scale for both filtered components, matching
+    apply_gain(gain, noisy). Thus signal + residual - clean equals the denoised
+    mixture to numerical precision. Normalising either component separately
+    breaks this identity. These artificial diagnostic signals are not clipped or
+    independently normalised, even if a component exceeds the playback range.
+    Only this diagnostic uses the known clean signal; the denoiser does not.
+    """
+    scale = _peak_scale(_filter(gain, noisy))
+    signal = np.float32(scale * _filter(gain, clean))
+    residual = np.float32(clean + scale * _filter(gain, noisy - clean))
+    return signal, residual
 
 
 def denoise(noisy, reference, method):

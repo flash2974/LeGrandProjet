@@ -7,7 +7,7 @@ from importlib.metadata import version
 from .protocol import DATA_DIR, DEV_FOLDS, DEV_SEED, MODEL_NAME, PROMPT, RESULTS_DIR, TEST_FOLDS, TEST_SEEDS
 
 SELECTED = RESULTS_DIR / "selected.json"
-TALK_SUMMARY = "outputs/final_evaluation/summary_metrics.csv"
+TALK_SUMMARY = RESULTS_DIR / "presentation_reference.csv"
 
 
 def write_json(path, content):
