@@ -1,28 +1,35 @@
-% Format double colonne lisible, commun aux deux versions.
-% Ce fichier n'est pas le gabarit officiel ICASSP.
-\documentclass[10pt,a4paper,twocolumn]{article}
+% Gabarit officiel ICASSP 2024 (spconf.sty, IEEEbib.bst), intitulés traduits en français.
+\documentclass{article}
+\usepackage{spconf}
+\usepackage[letterpaper,pass]{geometry}
 \usepackage[T1]{fontenc}
 \usepackage[utf8]{inputenc}
 \usepackage[french]{babel}
 \frenchsetup{AutoSpacePunctuation=false}
 \usepackage{newtxtext,newtxmath}
-\usepackage[top=19mm,bottom=22mm,left=18mm,right=18mm,columnsep=6mm]{geometry}
 \usepackage{amsmath}
 \usepackage{booktabs}
 \usepackage{microtype}
 \usepackage{graphicx}
 \usepackage[hidelinks]{hyperref}
 \usepackage{cite}
-\setlength{\parindent}{1em}
-\setlength{\parskip}{0pt}
-\setlength{\textfloatsep}{10pt plus 2pt minus 2pt}
-\setlength{\floatsep}{8pt plus 2pt minus 2pt}
-\setlength{\abovecaptionskip}{5pt}
-\setlength{\belowcaptionskip}{3pt}
-\setlength{\emergencystretch}{1em}
-\title{Effet du débruitage spectral sur la classification\\d'événements sonores avec CLAP}
-\author{Tony Touak \and Nathan Domenichini}
-\date{IFT-7030 -- Apprentissage automatique pour le traitement du signal\\Université Laval}
+
+\makeatletter
+\def\abstract{\begin{center}{\bf RÉSUMÉ\vspace{-.5em}\vspace{0pt}}\end{center}}
+\def\keywords{\vspace{.5em}{\bfseries\textit{Mots-clés} :\,\relax}}
+\def\thebibliography#1{\section{Références}\list
+ {[\arabic{enumi}]}{\settowidth\labelwidth{[#1]}\leftmargin\labelwidth
+ \advance\leftmargin\labelsep
+ \usecounter{enumi}}
+ \def\newblock{\hskip .11em plus .33em minus .07em}
+ \sloppy\clubpenalty4000\widowpenalty4000
+ \sfcode`\.=1000\relax}
+\makeatother
+
+\title{Effet du débruitage spectral sur la classification d'événements sonores avec CLAP}
+\name{Tony Touak, Nathan Domenichini}
+\address{IFT-7030 Apprentissage automatique pour le traitement du signal, Université Laval}
+
 \newcommand{\Pn}{\widehat P_n}
 \newcommand{\xii}{\xi_{\mathrm{inst}}}
 \newcommand{\GW}{G_{\mathrm W}}

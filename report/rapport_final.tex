@@ -1,16 +1,18 @@
 \input{preambule}
 \begin{document}
+\ninept
 \maketitle
 \begin{abstract}
 L'objectif de notre projet est d'étudier l'effet de l'ajout de bruit et du débruitage sur la classification d'événements sonores avec CLAP, que nous ne réentraînons pas. Nous avons choisi deux méthodes de prétraitement, la soustraction spectrale et le filtre de Wiener. Nous utilisons ESC-50, avec 400 extraits pour choisir les paramètres et 1\,600 pour le test. Nous ajoutons du bruit blanc ou rose à des SNR de 20, 10 et 0\,dB, avec cinq graines aléatoires pour le test. Nos deux méthodes améliorent la reconnaissance à 10 et 0\,dB, avec un gain allant jusqu'à 6,85 points pour Wiener. À 20\,dB, les performances sont assez proches. Les réglages suivant le SNR ou la classification entraînent des résultats très différents. Une meilleure reconstruction selon le SNR ne garantit donc pas une meilleure reconnaissance.
 \end{abstract}
+\begin{keywords}
+CLAP, débruitage spectral, filtre de Wiener, robustesse au bruit, classification d'événements sonores
+\end{keywords}
 
 \section{Introduction}
-Notre étude s'intéresse à la classification d'événements sonores à partir d'enregistrements, c'est-à-dire à associer un événement tel que l'aboiement d'un chien, le bruit d'un moteur ou de la pluie à un son. Néanmoins, le son qui nous intéresse et que l'on souhaite traiter peut être accompagné d'autres bruits environnants. Ces bruits peuvent masquer certaines informations et ont un impact sur ce que le modèle perçoit.
+Notre étude s'intéresse à la classification d'événements sonores à partir d'enregistrements, c'est-à-dire à associer un événement tel que l'aboiement d'un chien, le bruit d'un moteur ou de la pluie à un son. Néanmoins, le son qui nous intéresse et que l'on souhaite traiter peut être accompagné d'autres bruits environnants. Ces bruits peuvent masquer certaines informations et ont un impact sur ce que le modèle perçoit. Les modèles audio-texte y sont sensibles : leur exactitude en classification sans exemple chute nettement quand un fond sonore s'ajoute à l'événement\cite{acevedo2025domain,vo2026drift}.
 
-Nous ajoutons donc du bruit, de nature et d'intensité contrôlées, aux enregistrements étiquetés du dataset ESC-50\cite{piczak2015esc}.
-
-Comme classifieur, nous utilisons CLAP, qui compare un son à des descriptions textuelles\cite{wu2023clap}. Notre étude porte sur le prétraitement, c'est-à-dire sur ce que l'on fait aux enregistrements bruités avant de les donner au modèle : CLAP reste donc tel quel, sans réentraînement, avec des descriptions de classes fixes.
+Nous ajoutons donc du bruit, de nature et d'intensité contrôlées, aux enregistrements étiquetés du dataset ESC-50\cite{piczak2015esc}. Comme classifieur, nous utilisons CLAP, qui compare un son à des descriptions textuelles\cite{wu2023clap}. Notre étude porte sur le prétraitement, c'est-à-dire sur ce que l'on fait aux enregistrements bruités avant de les donner au modèle : CLAP reste donc tel quel, sans réentraînement, avec des descriptions de classes fixes.
 
 Nous partons du postulat que le débruitage en prétraitement devrait améliorer la reconnaissance. Cette intuition doit tout de même être testée, car le débruiteur peut aussi atténuer une partie caractéristique du son et en modifier la structure, au point d'entraîner une mauvaise classification.
 
@@ -23,7 +25,7 @@ Pour le filtre de Wiener, nous nous appuyons sur les travaux de Scalart et Vieir
 
 Le débruitage a un objectif qui diffère de celui de la reconnaissance : il essaie de reconstruire le signal original et de réduire la contribution du bruit, tandis que le classifieur recherche des informations permettant d'identifier l'événement. Une composante faible ou irrégulière peut très bien être un indice permettant de retrouver l'événement sonore recherché. Le traitement peut également introduire des artefacts. Iwamoto et ses coauteurs s'intéressent aux effets des erreurs de débruitage sur la reconnaissance de la parole, notamment aux artefacts\cite{iwamoto2022artifacts}. Cet article renforce l'intérêt de distinguer qualité de reconstruction et performances de reconnaissance, bien que la parole soit différente des événements sonores étudiés ici.
 
-Nous nous sommes enfin intéressés à CLAP. L'article de Wu et ses coauteurs présente la manière dont sont rapprochées les représentations d'un enregistrement et des descriptions dans un espace commun, grâce à un apprentissage contrastif sur des paires audio-texte\cite{wu2023clap}. Le modèle y est évalué en classification sans exemple sur des enregistrements non modifiés, dont ESC-50. Nous étudions ici ce que deviennent ses prédictions quand on ajoute du bruit, puis quand on le retire.
+Nous nous sommes enfin intéressés à CLAP et à sa robustesse au bruit. L'article de Wu et ses coauteurs présente la manière dont sont rapprochées les représentations d'un enregistrement et des descriptions dans un espace commun, grâce à un apprentissage contrastif sur des paires audio-texte\cite{wu2023clap}. Le modèle y est évalué en classification sans exemple sur des enregistrements non modifiés, dont ESC-50. Acevedo et ses coauteurs mélangent des sons d'UrbanSound8K à des ambiances urbaines enregistrées, entre 6 et 10\,dB de SNR : la baisse de performance dépend surtout du SNR, bien plus que du type de fond sonore\cite{acevedo2025domain}. Vo et ses coauteurs mesurent des pertes de 12 à 30 points à 0\,dB sur UrbanSound8K et FSD50K\cite{vo2026drift}. Ces deux travaux corrigent les scores de CLAP sans toucher à l'audio, en retranchant un profil du fond sonore ou en ajoutant un terme calculé à partir de descriptions textuelles du bruit. Korkmaz applique au contraire une soustraction spectrale en amont de réseaux convolutifs sur ESC-10 et conclut que cette étape peut améliorer la classification\cite{korkmaz2025ss}. Nous reprenons cette idée de débruitage de l'audio, mais devant un CLAP figé utilisé sans exemple.
 
 \section{Méthodologie}
 \subsection{Chaîne de traitement et classification}
@@ -63,7 +65,7 @@ Nous combinons cette estimation avec les informations issues de la trame précé
 &+(1-\eta)\,\xii(k,m).
 \end{split}
 \end{equation}
-Le paramètre $\eta$ règle le poids de la trame précédente, ignorée quand $\eta=0$ et prépondérante quand $\eta$ tend vers 1. Un $\eta$ élevé lisse l'estimation, mais la rend plus lente à suivre les variations rapides du son. Pour la première trame, l'estimation est initialisée à partir de $\xii$. Enfin, le gain de Wiener est exprimé par :
+Le paramètre $\eta$ règle le poids de la trame précédente, ignorée quand $\eta=0$ et prépondérante quand $\eta$ tend vers 1. Un $\eta$ élevé lisse l'estimation, ce qui limite le bruit musical\cite{cappe1994elimination}, mais la rend plus lente à suivre les variations rapides du son. Pour la première trame, l'estimation est initialisée à partir de $\xii$. Enfin, le gain de Wiener est exprimé par :
 \begin{equation}
 \GW(k,m)=\max\left(\frac{\widehat\xi(k,m)}{1+\widehat\xi(k,m)},\sqrt\beta\right).
 \end{equation}
@@ -133,7 +135,7 @@ Nos deux méthodes améliorent significativement la reconnaissance à 10 et 0\,d
 
 Le choix du critère de réglage est déterminant : les réglages choisis pour le SNR dégradent la classification, ceux choisis pour la reconnaissance l'améliorent. Une meilleure reconstruction selon le SNR ne garantit donc pas une meilleure reconnaissance. Pour prolonger cette étude, il serait pertinent de tester des bruits réels et non stationnaires, ainsi que d'autres modèles audio-texte que CLAP.
 
-\paragraph{Code.} Dépôt GitHub : \href{https://github.com/flash2974/LeGrandProjet}{flash2974/LeGrandProjet}.
-\bibliographystyle{IEEEtran}
+\smallskip\noindent\textbf{Code.} Dépôt GitHub : \href{https://github.com/flash2974/LeGrandProjet}{flash2974/LeGrandProjet}.
+\bibliographystyle{IEEEbib}
 \bibliography{references}
 \end{document}

@@ -68,7 +68,7 @@ Les prédictions contiennent aussi des variantes absentes du rapport : réglages
 
 ## Compiler le rapport
 
-Le dossier `report/` contient le PDF final, le document principal `rapport_final.tex`, le préambule, les trois tableaux, la bibliographie et les figures. Le document est au format A4, sur deux colonnes, en 10 points ; ce n'est pas le gabarit ICASSP.
+Le dossier `report/` contient le PDF final, le document principal `rapport_final.tex`, le préambule, les trois tableaux, la bibliographie et les figures. Le rapport suit le gabarit officiel ICASSP 2024 (`spconf.sty` et `IEEEbib.bst`, fournis dans `report/`), en 9 points avec l'option `\ninept` du gabarit : quatre pages, références comprises.
 
 Sur Overleaf, charger le contenu de `report/` en conservant le sous-dossier `figures/`, choisir `rapport_final.tex` comme document principal et XeLaTeX comme compilateur. Les spectrogrammes sont en haut de la page 4.
 
