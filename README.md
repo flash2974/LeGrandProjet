@@ -11,9 +11,7 @@ Nous étudions l'effet de la soustraction spectrale et du filtre de Wiener sur l
 - [Exemples audio de la présentation](presentation/Exemples_audio.wav).
 - Code et résultats : ce dépôt, <https://github.com/flash2974/LeGrandProjet>.
 
-Les fichiers à déposer sont le rapport, la présentation et le lien du dépôt, séparément, sans archive. L'évaluation des pairs a déjà été rendue.
-
-La présentation conservée est la dernière version française validée (14 diapositives, annexe comprise). Elle décrit l'avancement au moment du passage ; le rapport final et les résultats de `results/` décrivent le protocole final.
+La présentation (14 diapositives, annexe comprise) décrit l'avancement au 2 décembre. Le protocole final est celui du rapport et de `results/` (voir [Évolution depuis la présentation](#évolution-depuis-la-présentation)).
 
 ## Résultats principaux
 
@@ -25,7 +23,7 @@ Les paramètres sont choisis sur les 400 extraits du fold 1 d'ESC-50, puis figé
 | Soustraction spectrale réglée | 83,66 | 79,50 | 63,68 | 84,66 | 81,24 | 66,98 |
 | Wiener réglé | 83,48 | 79,39 | 65,83 | 84,43 | 81,54 | 67,49 |
 
-Les deux méthodes améliorent significativement la reconnaissance à 10 et 0 dB après correction de Holm. Aucun effet clair n'est détecté à 20 dB. Les réglages maximisant le SNR dégradent au contraire la classification sur le développement. Les effets diffèrent selon les classes.
+Les deux méthodes améliorent significativement la reconnaissance à 10 et 0 dB après correction de Holm. Aucun effet clair n'est détecté à 20 dB. Sur le développement, les réglages qui maximisent le SNR dégradent au contraire la classification. Les effets diffèrent selon les classes.
 
 ## Reproduire les expériences
 
@@ -44,7 +42,7 @@ uv run python -m clap_spectral_robustness analyze figures
 
 Les étapes s'enchaînent aussi avec `uv run python -m clap_spectral_robustness tune probe evaluate analyze figures`. Le réglage utilise la graine 7 et le test les graines 42 à 46. Les paramètres du protocole sont dans `src/clap_spectral_robustness/protocol.py` ; les réglages sélectionnés sont dans `results/selected.json`.
 
-Les prédictions brutes et les tableaux sont fournis dans `results/`. La commande `analyze` permet de recalculer les tableaux sans refaire l'inférence. La commande `figures` produit les illustrations dans `report/figures/` ; les spectrogrammes demandent aussi les fichiers audio d'ESC-50 et le préprocesseur CLAP.
+Les prédictions brutes et les tableaux sont fournis dans `results/`, si bien que `analyze` recalcule tous les tableaux en une dizaine de secondes sans refaire l'inférence. La commande `figures` produit les illustrations dans `report/figures/` ; les spectrogrammes demandent aussi les fichiers audio d'ESC-50 et le préprocesseur CLAP.
 
 Tests et démonstration interactive :
 
@@ -53,17 +51,26 @@ uv run pytest
 uv run --group notebook jupyter lab notebooks/demo.ipynb
 ```
 
-### Périmètre des résultats conservés
+### Contenu de `results/`
 
-Les prédictions incluent des variantes complémentaires (réglages classiques, réglages par condition, oracle et décomposition signal/bruit). Le rapport final présente les méthodes principales, les critères de sélection et les analyses par classe et sur le bruit seul.
+| Fichier | Contenu | Dans le rapport |
+|---|---|---|
+| `predictions.csv.gz` | une ligne par prédiction : extrait, graine, condition, méthode, classe prédite, SNR après traitement | source de tout le reste |
+| `summary.csv` | exactitude, macro-F1 et SNR de sortie par méthode et condition, moyennés sur les graines | tableau 1 |
+| `comparisons.csv`, `seeds.csv` | écarts appariés en points, intervalles bootstrap, p-valeurs corrigées par Holm ; écart graine par graine | section 4.2 |
+| `tuning.csv`, `tuning_picks.csv` | les 28 réglages de chaque méthode sur le développement ; réglages retenus selon la classification ou le SNR | tableau 2 |
+| `classes.csv`, `confusions.csv` | rappel et précision par classe ; confusions les plus fréquentes | tableau 3 |
+| `noise_only.csv.gz`, `noise_only_shares.csv` | classes prédites pour le bruit seul, avant et après débruitage | section 4.4 |
+| `selected.json`, `run.json` | réglages retenus ; modèle, graines, folds et versions des bibliothèques | section 4.1 |
+| `talk.csv`, `presentation_reference.csv` | comparaison avec les chiffres de la présentation | non |
 
-Le code de décomposition a été corrigé pour appliquer le même facteur anti-écrêtage aux composantes du mélange filtré. Les anciennes lignes `*_signal` et `*_residual` de `results/predictions.csv.gz` précèdent cette correction ; elles doivent être régénérées avec `evaluate analyze figures` avant d'utiliser ces diagnostics. Les résultats des méthodes principales et les chiffres du rapport final ne sont pas affectés. L'ancienne figure de décomposition et le rapport qui l'interprétait ont été retirés du rendu.
+Les prédictions contiennent aussi des variantes absentes du rapport : réglages par condition et gain oracle (calculé à partir du signal propre, comme référence idéale). Le code d'`evaluate` produit en plus deux diagnostics, `*_signal` et `*_residual`, qui séparent l'effet du traitement sur le son et sur le bruit. Leurs anciennes valeurs, calculées avant une correction du facteur anti-écrêtage, ont été retirées de `results/` ; un nouvel `evaluate` les régénère. Les chiffres du rapport n'en dépendent pas.
 
 ## Compiler le rapport
 
-Le dossier `report/` contient le PDF final, le document principal `rapport_final.tex`, le préambule, les trois tableaux, la bibliographie et les figures. Le document utilise un format A4 double colonne en 10 points, et non le gabarit officiel ICASSP.
+Le dossier `report/` contient le PDF final, le document principal `rapport_final.tex`, le préambule, les trois tableaux, la bibliographie et les figures. Le document est au format A4, sur deux colonnes, en 10 points ; ce n'est pas le gabarit ICASSP.
 
-Sur Overleaf, charger le contenu de `report/` en conservant le sous-dossier `figures/`, choisir `rapport_final.tex` comme document principal et **XeLaTeX** comme compilateur. Les spectrogrammes sont en haut de la page 4.
+Sur Overleaf, charger le contenu de `report/` en conservant le sous-dossier `figures/`, choisir `rapport_final.tex` comme document principal et XeLaTeX comme compilateur. Les spectrogrammes sont en haut de la page 4.
 
 Compilation locale depuis `report/`, avec une installation LaTeX :
 
@@ -74,7 +81,9 @@ xelatex rapport_final.tex
 xelatex rapport_final.tex
 ```
 
-Les tableaux LaTeX contiennent les valeurs validées du rapport. Si les expériences sont modifiées, il faut actualiser ces tableaux et le texte à partir des CSV avant de recompiler ; la compilation ne met pas automatiquement les chiffres à jour.
+Sans installation LaTeX, [Tectonic](https://tectonic-typesetting.github.io/) fait les trois passes et la bibliographie en une commande : `tectonic -X compile rapport_final.tex`.
+
+Les tableaux LaTeX sont recopiés à la main depuis les CSV de `results/`. Si les expériences changent, il faut mettre à jour ces tableaux et le texte avant de recompiler : la compilation ne relit pas les CSV.
 
 ## Organisation
 
