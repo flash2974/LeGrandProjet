@@ -17,7 +17,7 @@ from .protocol import CLASSIC, CONDITIONS, DATA_DIR, FAMILIES, TEST_FOLDS, TEST_
 OUTPUT = Path("report/figures")
 COLUMN, PAGE = 3.35, 7.0  # widths in inches
 INK, MUTED, GRID = "#191919", "#666666", "#e3e3e3"
-BLUE, ORANGE, AQUA, VIOLET = "#257de0", "#f47230", "#00b894", "#6a4ce2"
+BLUE, ORANGE = "#257de0", "#f47230"
 # Recognised again, sucked into "helicopter", mistaken for fire: the same outcome for all five seeds.
 EXAMPLES = [("3-119120-A-48.wav", "white", 0), ("3-259622-A-44.wav", "white", 0), ("3-94342-A-25.wav", "pink", 0)]
 NOISE_NAMES = {"white": "blanc", "pink": "rose"}
@@ -100,31 +100,6 @@ def test_gains(comparisons, seeds):
     return figure
 
 
-def decomposition(summary):
-    """Accuracy when only one of the two side effects of the classic settings is kept."""
-    parts = {"noisy": STYLE["noisy"],
-             "{}": dict(label="son débruité", marker="o", color=INK),
-             "{}_signal": dict(label="signal abîmé seul", marker="^", color=AQUA),
-             "{}_residual": dict(label="bruit résiduel seul", marker="v", color=VIOLET)}
-    shown = [(noise, snr) for noise, snr in CONDITIONS if snr < 20]  # at 20 dB all the points overlap
-    original = 100 * summary.loc[summary.method == "original", "accuracy"].item()
-    accuracy = 100 * summary[summary.method != "original"].set_index(["method", "noise", "snr"]).accuracy
-    figure, axes = plt.subplots(1, 2, figsize=(COLUMN, 2.1), sharey=True, sharex=True, layout="constrained")
-    rows = np.arange(len(shown))[::-1]
-    for axis, (method, title) in zip(axes, (("subtraction_classic", "soustraction classique"),
-                                            ("wiener_classic", "Wiener classique"))):
-        axis.axvline(original, color=INK, linewidth=0.8, linestyle=":")
-        for name, style in parts.items():
-            axis.plot([accuracy[name.format(method), noise, snr] for noise, snr in shown], rows,
-                      linestyle="none", **style)
-        axis.set(title=title, xlabel="exactitude (%)", yticks=rows,
-                 yticklabels=[f"{NOISE_NAMES[noise]}, {snr} dB" for noise, snr in shown])
-        axis.margins(y=0.15)
-        axis.tick_params(axis="y", length=0)
-    figure.legend(*axes[0].get_legend_handles_labels(), loc="outside lower center", ncols=2, handletextpad=0.1)
-    return figure
-
-
 def prediction_shifts(classes):
     """Labels CLAP over-uses at 0 dB: number of predictions divided by the true number of clips."""
     at_0_db = classes[classes.snr == 0].groupby(["category", "method"]).prediction_ratio.mean().unstack()
@@ -179,7 +154,6 @@ def draw_all(results):
     drawn = {
         "tuning": tuning(tuning_gains(tables["tuning"])),
         "gains": test_gains(tables["comparisons"], tables["seeds"]),
-        "decomposition": decomposition(tables["summary"]),
         "shifts": prediction_shifts(tables["classes"]),
         "examples": examples(pd.read_csv(results / "predictions.csv.gz"), selected),
     }

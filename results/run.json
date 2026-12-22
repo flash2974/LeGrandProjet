@@ -19,7 +19,7 @@
   ],
   "dev_seed": 7,
   "clips": 1600,
-  "predictions": 577600,
+  "predictions": 385600,
   "packages": {
     "torch": "2.15.0",
     "transformers": "5.23.0",
